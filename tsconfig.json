@@ -17,5 +17,5 @@
       "@renderer/*": ["src/renderer/*"]
     }
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*", "forge.env.d.ts"]
 }

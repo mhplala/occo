@@ -1,13 +1,22 @@
 import { app, BrowserWindow } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
+import { SessionManager } from './session/SessionManager';
+import { FileService } from './filesystem/FileService';
+import { registerIpcHandlers } from './ipc/handlers';
 
 if (started) {
   app.quit();
 }
 
+// Core services
+const sessionManager = new SessionManager();
+const fileService = new FileService();
+
+let mainWindow: BrowserWindow | null = null;
+
 const createWindow = () => {
-  const mainWindow = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 900,
@@ -17,6 +26,8 @@ const createWindow = () => {
     backgroundColor: '#171717',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
     },
   });
 
@@ -28,10 +39,20 @@ const createWindow = () => {
     );
   }
 
-  mainWindow.webContents.openDevTools();
+  if (process.env.NODE_ENV === 'development') {
+    mainWindow.webContents.openDevTools();
+  }
+
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
 };
 
-app.on('ready', createWindow);
+// Register IPC handlers before window creation
+app.on('ready', () => {
+  registerIpcHandlers(sessionManager, fileService, () => mainWindow);
+  createWindow();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -43,4 +64,20 @@ app.on('activate', () => {
   if (BrowserWindow.getAllWindows().length === 0) {
     createWindow();
   }
+});
+
+// Cleanup all Claude processes on quit
+app.on('before-quit', () => {
+  sessionManager.dispose();
+});
+
+// Also cleanup on unexpected exits
+process.on('SIGTERM', () => {
+  sessionManager.dispose();
+  app.quit();
+});
+
+process.on('SIGINT', () => {
+  sessionManager.dispose();
+  app.quit();
 });

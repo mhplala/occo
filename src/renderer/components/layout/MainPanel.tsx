@@ -1,18 +1,53 @@
-import { MessageSquare, Send } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
+import { useSessionStore } from '../../stores/sessionStore';
+import { useFileStore } from '../../stores/fileStore';
+import { useUIStore } from '../../stores/uiStore';
+import { ConversationView } from '../conversation/ConversationView';
+import { TabBar } from '../editor/TabBar';
+import { CodeView } from '../editor/CodeView';
 
 export function MainPanel() {
+  const activeSessionId = useSessionStore((s) => s.activeSessionId);
+  const openFiles = useFileStore((s) => s.openFiles);
+  const activePanelTab = useUIStore((s) => s.activePanelTab);
+
+  const hasContent = activeSessionId || openFiles.length > 0;
+
+  if (!hasContent) {
+    return <WelcomePanel />;
+  }
+
+  return (
+    <div className="h-full flex flex-col bg-[var(--background)]">
+      <TabBar />
+      <div className="flex-1 min-h-0">
+        {activePanelTab === 'conversation' && activeSessionId ? (
+          <ConversationView />
+        ) : activePanelTab === 'code' ? (
+          <CodeView />
+        ) : activeSessionId ? (
+          <ConversationView />
+        ) : (
+          <CodeView />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WelcomePanel() {
   return (
     <div className="h-full flex flex-col bg-[var(--background)]">
       {/* Tab bar */}
       <div className="h-9 flex items-center shrink-0 border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="flex items-center gap-1.5 px-4 h-full border-b-2 border-[var(--primary)] text-[11px] text-[var(--foreground)]">
+        <div className="flex items-center gap-1.5 px-4 h-full border-b-2 border-b-[var(--primary)] text-[11px] text-[var(--foreground)]">
           <MessageSquare size={12} />
           <span>Welcome</span>
         </div>
       </div>
 
       {/* Welcome content */}
-      <div className="flex-1 flex flex-col items-center justify-center px-8 overflow-y-auto">
+      <div className="flex-1 flex flex-col items-center justify-center px-8">
         <div className="max-w-md text-center">
           <div className="w-14 h-14 rounded-2xl bg-[var(--muted)] flex items-center justify-center mx-auto mb-4">
             <MessageSquare size={24} className="text-[var(--primary)]" />
@@ -29,24 +64,6 @@ export function MainPanel() {
             <WelcomeCard title="Open Folder" desc="Browse files" shortcut="Cmd+O" />
             <WelcomeCard title="Resume" desc="Continue previous session" shortcut="Cmd+R" />
           </div>
-        </div>
-      </div>
-
-      {/* Input bar */}
-      <div className="shrink-0 border-t border-[var(--border)] p-3">
-        <div className="flex items-end gap-2 max-w-3xl mx-auto">
-          <textarea
-            placeholder="Send a message to Claude..."
-            rows={1}
-            disabled
-            className="flex-1 resize-none rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--ring)] disabled:opacity-50 disabled:cursor-not-allowed"
-          />
-          <button
-            disabled
-            className="shrink-0 p-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-90 transition-opacity"
-          >
-            <Send size={16} />
-          </button>
         </div>
       </div>
     </div>

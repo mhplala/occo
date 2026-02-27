@@ -20,20 +20,20 @@ export function AppLayout() {
       />
 
       {/* Main content area */}
-      <Group direction="horizontal" className="flex-1">
-        <Panel defaultSize={14} minSize={10} maxSize={25} order={1}>
+      <Group orientation="horizontal" className="flex-1">
+        <Panel defaultSize={14} minSize={10} maxSize={25}>
           <SidebarFile />
         </Panel>
 
         <ResizeHandle />
 
-        <Panel defaultSize={17} minSize={12} maxSize={28} order={2}>
+        <Panel defaultSize={17} minSize={12} maxSize={28}>
           <SidebarAgent />
         </Panel>
 
         <ResizeHandle />
 
-        <Panel minSize={40} order={3}>
+        <Panel minSize={40}>
           <MainPanel />
         </Panel>
       </Group>

@@ -5,7 +5,7 @@ import type {
   TeamInfo,
   ChatMessage,
   ContentBlock,
-} from '@shared/types';
+} from '../../shared/types';
 
 interface SessionState {
   info: SessionInfo;
@@ -26,16 +26,22 @@ interface SessionStore {
 
   // Message actions
   addMessage: (sessionId: string, message: ChatMessage) => void;
-  appendToLastAssistant: (sessionId: string, content: ContentBlock[]) => void;
+  appendToLastAssistantMessage: (
+    sessionId: string,
+    content: ContentBlock,
+  ) => void;
 
   // Team actions
   addTeam: (team: TeamInfo) => void;
   removeTeam: (id: string) => void;
-  updateTeamStatus: (id: string, status: TeamInfo['status']) => void;
+  updateTeamStatus: (
+    id: string,
+    status: TeamInfo['status'],
+  ) => void;
   addTeamMember: (teamId: string, sessionId: string) => void;
 }
 
-export const useSessionStore = create<SessionStore>((set, get) => ({
+export const useSessionStore = create<SessionStore>((set) => ({
   sessions: new Map(),
   teams: new Map(),
   activeSessionId: null,
@@ -97,20 +103,21 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
       return { sessions };
     }),
 
-  appendToLastAssistant: (sessionId, content) =>
+  appendToLastAssistantMessage: (sessionId, content) =>
     set((state) => {
       const sessions = new Map(state.sessions);
       const session = sessions.get(sessionId);
-      if (!session) return state;
+      if (!session) return { sessions };
+
       const messages = [...session.messages];
-      const last = messages[messages.length - 1];
-      if (last?.role === 'assistant') {
+      const lastMsg = messages[messages.length - 1];
+      if (lastMsg?.role === 'assistant') {
         messages[messages.length - 1] = {
-          ...last,
-          content: [...last.content, ...content],
+          ...lastMsg,
+          content: [...lastMsg.content, content],
         };
+        sessions.set(sessionId, { ...session, messages });
       }
-      sessions.set(sessionId, { ...session, messages });
       return { sessions };
     }),
 
@@ -152,35 +159,10 @@ export const useSessionStore = create<SessionStore>((set, get) => ({
     }),
 }));
 
-// Selectors
-export const useActiveSession = () =>
-  useSessionStore((state) => {
-    const id = state.activeSessionId;
-    return id ? state.sessions.get(id) ?? null : null;
-  });
-
-export const useSessionMessages = (sessionId: string | null) =>
-  useSessionStore((state) => {
+// Selector hook for messages of a specific session
+export function useSessionMessages(sessionId: string | null) {
+  return useSessionStore((state) => {
     if (!sessionId) return [];
     return state.sessions.get(sessionId)?.messages ?? [];
   });
-
-export const useTeamSessions = (teamId: string) =>
-  useSessionStore((state) => {
-    const team = state.teams.get(teamId);
-    if (!team) return [];
-    return team.members
-      .map((id) => state.sessions.get(id)?.info)
-      .filter(Boolean) as SessionInfo[];
-  });
-
-export const useStandaloneSessions = () =>
-  useSessionStore((state) => {
-    const sessions: SessionInfo[] = [];
-    for (const [, session] of state.sessions) {
-      if (session.info.type === 'standalone') {
-        sessions.push(session.info);
-      }
-    }
-    return sessions;
-  });
+}
