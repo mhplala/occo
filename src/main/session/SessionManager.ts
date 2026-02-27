@@ -39,6 +39,7 @@ export class SessionManager extends EventEmitter {
       cwd: options.workingDirectory,
       env: { ...process.env, CLAUDECODE: '' },
       stdio: ['pipe', 'pipe', 'pipe'],
+      detached: false,
     });
 
     const info: SessionInfo = {
@@ -55,9 +56,9 @@ export class SessionManager extends EventEmitter {
     const session: ManagedSession = { info, process: proc, parser };
     this.sessions.set(id, session);
 
-    // Parse stdout
+    // Parse stdout using feedBuffer for safe UTF-8 handling
     proc.stdout?.on('data', (chunk: Buffer) => {
-      parser.feed(chunk.toString());
+      parser.feedBuffer(chunk);
     });
 
     parser.on('event', (event: CLIEvent) => {

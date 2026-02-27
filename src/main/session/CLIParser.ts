@@ -1,8 +1,15 @@
 import { EventEmitter } from 'events';
+import { StringDecoder } from 'string_decoder';
 import type { CLIEvent } from '../../shared/types';
 
 export class CLIParser extends EventEmitter {
   private buffer = '';
+  private decoder = new StringDecoder('utf8');
+
+  /** Feed a raw Buffer chunk (handles split multi-byte UTF-8 chars). */
+  feedBuffer(chunk: Buffer): void {
+    this.feed(this.decoder.write(chunk));
+  }
 
   feed(chunk: string): void {
     this.buffer += chunk;
@@ -24,5 +31,6 @@ export class CLIParser extends EventEmitter {
 
   reset(): void {
     this.buffer = '';
+    this.decoder = new StringDecoder('utf8');
   }
 }
