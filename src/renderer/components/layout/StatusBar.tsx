@@ -1,15 +1,21 @@
-import { Circle } from 'lucide-react';
+import { Circle, GitBranch } from 'lucide-react';
 
 export function StatusBar() {
   return (
-    <div className="h-7 flex items-center justify-between px-3 bg-[var(--card)] border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] select-none">
+    <div className="h-6 flex items-center justify-between px-2 bg-[var(--primary)] text-[var(--primary-foreground)] text-[11px] select-none shrink-0">
+      {/* Left */}
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1">
-          <Circle size={8} className="fill-[var(--accent)] text-[var(--accent)]" />
-          Ready
+          <GitBranch size={12} />
+          main
         </span>
       </div>
+      {/* Right */}
       <div className="flex items-center gap-3">
+        <span className="flex items-center gap-1">
+          <Circle size={7} className="fill-current opacity-60" />
+          No active session
+        </span>
         <span>0 agents</span>
       </div>
     </div>
