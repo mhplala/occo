@@ -1,15 +1,16 @@
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Plus, Users, FolderOpen, Keyboard, Sparkles } from 'lucide-react';
+import { Group, Panel, Separator } from 'react-resizable-panels';
 import { useSessionStore } from '../../stores/sessionStore';
 import { useFileStore } from '../../stores/fileStore';
 import { useUIStore } from '../../stores/uiStore';
 import { ConversationView } from '../conversation/ConversationView';
-import { TabBar } from '../editor/TabBar';
-import { CodeView } from '../editor/CodeView';
+import { PreviewPanel } from '../editor/PreviewPanel';
+import { getOpenDialog } from '../../App';
 
 export function MainPanel() {
   const activeSessionId = useSessionStore((s) => s.activeSessionId);
   const openFiles = useFileStore((s) => s.openFiles);
-  const activePanelTab = useUIStore((s) => s.activePanelTab);
+  const isPreviewVisible = useUIStore((s) => s.isPreviewPanelVisible);
 
   const hasContent = activeSessionId || openFiles.length > 0;
 
@@ -17,71 +18,143 @@ export function MainPanel() {
     return <WelcomePanel />;
   }
 
-  return (
-    <div className="h-full flex flex-col bg-[var(--background)]">
-      <TabBar />
-      <div className="flex-1 min-h-0">
-        {activePanelTab === 'conversation' && activeSessionId ? (
-          <ConversationView />
-        ) : activePanelTab === 'code' ? (
-          <CodeView />
-        ) : activeSessionId ? (
-          <ConversationView />
-        ) : (
-          <CodeView />
-        )}
+  // No session but files open — show preview only
+  if (!activeSessionId) {
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--background)' }}>
+        <PreviewPanel />
       </div>
+    );
+  }
+
+  // Session active — conversation with optional preview side-by-side
+  return (
+    <div style={{ height: '100%', background: 'var(--background)' }}>
+      {isPreviewVisible ? (
+        <Group orientation="horizontal">
+          <Panel minSize={35} defaultSize={55}>
+            <ConversationView />
+          </Panel>
+          <Separator className="panel-resize-handle" />
+          <Panel minSize={20} defaultSize={45}>
+            <PreviewPanel />
+          </Panel>
+        </Group>
+      ) : (
+        <ConversationView />
+      )}
     </div>
   );
 }
 
 function WelcomePanel() {
   return (
-    <div className="h-full flex flex-col bg-[var(--background)]">
-      {/* Tab bar */}
-      <div className="h-9 flex items-center shrink-0 border-b border-[var(--border)] bg-[var(--card)]">
-        <div className="flex items-center gap-1.5 px-4 h-full border-b-2 border-b-[var(--primary)] text-[11px] text-[var(--foreground)]">
-          <MessageSquare size={12} />
-          <span>Welcome</span>
-        </div>
-      </div>
-
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--background)' }}>
       {/* Welcome content */}
-      <div className="flex-1 flex flex-col items-center justify-center px-8">
-        <div className="max-w-md text-center">
-          <div className="w-14 h-14 rounded-2xl bg-[var(--muted)] flex items-center justify-center mx-auto mb-4">
-            <MessageSquare size={24} className="text-[var(--primary)]" />
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '32px',
+      }}>
+        <div style={{ maxWidth: '400px', textAlign: 'center' }} className="animate-fade-in">
+          {/* Logo mark */}
+          <div style={{
+            width: '48px',
+            height: '48px',
+            borderRadius: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 16px',
+            background: 'linear-gradient(135deg, hsl(24, 90%, 58%) 0%, hsl(16, 85%, 50%) 100%)',
+            boxShadow: '0 4px 16px hsl(24, 90%, 58%, 0.2)',
+          }}>
+            <MessageSquare size={22} style={{ color: 'white' }} />
           </div>
-          <h2 className="text-lg font-semibold mb-1.5">Claude Client</h2>
-          <p className="text-sm text-[var(--muted-foreground)] mb-6 leading-relaxed">
-            Visual interface for Claude Code with
-            <br />
-            multi-agent teams and file management
+
+          <h1 style={{
+            fontSize: '16px',
+            fontWeight: 600,
+            color: 'var(--foreground)',
+            marginBottom: '4px',
+            letterSpacing: '-0.01em',
+          }}>
+            Claude Client
+          </h1>
+          <p style={{
+            fontSize: '12px',
+            color: 'var(--text-tertiary)',
+            marginBottom: '24px',
+            lineHeight: 1.5,
+            maxWidth: '260px',
+            marginLeft: 'auto',
+            marginRight: 'auto',
+          }}>
+            Multi-agent development environment powered by Claude Code
           </p>
-          <div className="grid grid-cols-2 gap-2.5 text-left">
-            <WelcomeCard title="New Session" desc="Start a conversation" shortcut="Cmd+N" />
-            <WelcomeCard title="New Team" desc="Create agent team" shortcut="Cmd+Shift+N" />
-            <WelcomeCard title="Open Folder" desc="Browse files" shortcut="Cmd+O" />
-            <WelcomeCard title="Resume" desc="Continue previous session" shortcut="Cmd+R" />
+
+          {/* Action list */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', textAlign: 'left', width: '240px', margin: '0 auto' }}>
+            <ActionItem icon={Plus} title="New Session" shortcut="⌘N" onClick={() => getOpenDialog()('new-session')} />
+            <ActionItem icon={Users} title="New Team" shortcut="⇧⌘N" onClick={() => getOpenDialog()('new-team')} />
+            <ActionItem icon={FolderOpen} title="Open Folder" shortcut="⌘O" onClick={() => {
+              window.api.dialog.openDir().then((dir) => {
+                if (dir) useFileStore.getState().setWorkingDirectory(dir);
+              });
+            }} />
+            <ActionItem icon={Keyboard} title="Toggle Sidebar" shortcut="⌘B" onClick={() => useUIStore.getState().toggleSidebarFile()} />
           </div>
+
+          {/* Hint */}
+          <p style={{
+            fontSize: '10px',
+            color: 'var(--text-quaternary)',
+            marginTop: '32px',
+          }}>
+            Press Cmd+N to get started quickly
+          </p>
         </div>
       </div>
     </div>
   );
 }
 
-function WelcomeCard({ title, desc, shortcut }: { title: string; desc: string; shortcut: string }) {
+function ActionItem({
+  icon: Icon,
+  title,
+  shortcut,
+  onClick,
+}: {
+  icon: typeof Plus;
+  title: string;
+  shortcut: string;
+  onClick?: () => void;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 p-2.5 rounded-lg border border-[var(--border)] hover:bg-[var(--muted)] cursor-pointer transition-colors group">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-medium text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors">
-          {title}
-        </span>
-        <kbd className="text-[9px] px-1 py-0.5 rounded bg-[var(--muted)] text-[var(--muted-foreground)] font-mono border border-[var(--border)]">
-          {shortcut}
-        </kbd>
-      </div>
-      <span className="text-[10px] text-[var(--muted-foreground)]">{desc}</span>
-    </div>
+    <button
+      onClick={onClick}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px',
+        height: '34px',
+        padding: '0 10px',
+        borderRadius: '6px',
+        border: 'none',
+        background: 'transparent',
+        cursor: 'pointer',
+        width: '100%',
+        transition: 'background 0.15s',
+      }}
+      onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--card-hover)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+    >
+      <Icon size={14} style={{ color: 'var(--text-quaternary)', flexShrink: 0 }} />
+      <span style={{ flex: 1, textAlign: 'left', fontSize: '12px', color: 'var(--text-secondary)' }}>{title}</span>
+      <span style={{ fontSize: '11px', fontFamily: "'SF Mono', monospace", color: 'var(--text-quaternary)' }}>{shortcut}</span>
+    </button>
   );
 }

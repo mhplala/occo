@@ -1,42 +1,46 @@
-import { Files, ChevronDown, RefreshCw, X } from 'lucide-react';
+import { Files, ChevronDown, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { FileTreeNode } from './FileTreeNode';
 import { FileIcon } from './FileIcon';
+import { FileTreeToolbar } from './FileTreeToolbar';
+import { useFileTree } from '../../hooks/useFileTree';
 import { useFileStore } from '../../stores/fileStore';
 
 export function SidebarFile() {
-  const fileTree = useFileStore((s) => s.fileTree);
-  const openFiles = useFileStore((s) => s.openFiles);
-  const activeFilePath = useFileStore((s) => s.activeFilePath);
+  const { fileTree, openFiles, activeFilePath, workingDirectory, refresh } = useFileTree();
   const setActiveFile = useFileStore((s) => s.setActiveFile);
   const closeFile = useFileStore((s) => s.closeFile);
-  const workingDirectory = useFileStore((s) => s.workingDirectory);
 
   return (
-    <div className="h-full flex flex-col bg-[var(--card)] select-none">
-      {/* Toolbar */}
-      <div className="h-10 flex items-center justify-between px-3 border-b border-[var(--border)] shrink-0">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', userSelect: 'none', overflow: 'hidden' }}>
+      {/* Header */}
+      <div style={{ height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', flexShrink: 0 }}>
+        <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[var(--text-tertiary)]">
           Explorer
         </span>
-        <button
-          className="p-1 rounded hover:bg-[var(--muted)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
-          title="Refresh"
-        >
-          <RefreshCw size={14} />
-        </button>
+        <FileTreeToolbar onRefresh={refresh} />
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div style={{ flex: 1, overflowY: 'auto', padding: '0 6px' }}>
         {/* Open Editors section */}
         {openFiles.length > 0 && (
-          <div className="py-0.5">
-            <div className="flex items-center gap-1 px-3 py-[3px] text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-              <ChevronDown size={10} className="shrink-0" />
+          <div style={{ paddingTop: '4px', paddingBottom: '4px' }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '6px 6px 4px',
+              fontSize: '10px',
+              fontWeight: 600,
+              textTransform: 'uppercase' as const,
+              letterSpacing: '0.05em',
+              color: 'var(--text-tertiary)',
+            }}>
+              <ChevronDown size={10} style={{ flexShrink: 0, color: 'var(--text-tertiary)' }} />
               Open Editors
             </div>
-            <div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
               {openFiles.map((filePath) => {
                 const name = filePath.split('/').pop() ?? filePath;
                 const isActive = filePath === activeFilePath;
@@ -44,22 +48,63 @@ export function SidebarFile() {
                   <div
                     key={filePath}
                     className={cn(
-                      'flex items-center h-[22px] px-3 pl-5 text-[12px] cursor-pointer hover:bg-[var(--muted)] transition-colors group',
-                      isActive && 'bg-[var(--muted)]'
+                      'group',
+                      isActive
+                        ? 'bg-[var(--sidebar-active)] text-[var(--foreground)]'
+                        : 'hover:bg-[var(--sidebar-hover)] text-[var(--muted-foreground)]'
                     )}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      height: '26px',
+                      paddingLeft: '24px',
+                      paddingRight: '8px',
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                      borderRadius: '5px',
+                      transition: 'background 0.15s',
+                    }}
                   >
                     <button
                       onClick={() => setActiveFile(filePath)}
-                      className="flex items-center gap-1.5 flex-1 min-w-0 text-left"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        flex: 1,
+                        minWidth: 0,
+                        textAlign: 'left',
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        cursor: 'pointer',
+                        color: 'inherit',
+                        fontSize: 'inherit',
+                      }}
                     >
                       <FileIcon name={name} size={13} />
-                      <span className={cn('truncate', isActive && 'text-[var(--primary)]')}>{name}</span>
+                      <span style={{
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                        fontWeight: isActive ? 500 : 400,
+                        color: isActive ? 'var(--foreground)' : 'inherit',
+                      }}>{name}</span>
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); closeFile(filePath); }}
-                      className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-[var(--border)] transition-all"
+                      className="opacity-0 group-hover:opacity-100 hover:bg-[var(--muted)]"
+                      style={{
+                        padding: '2px',
+                        borderRadius: '3px',
+                        border: 'none',
+                        background: 'none',
+                        cursor: 'pointer',
+                        lineHeight: 0,
+                        transition: 'opacity 0.15s',
+                      }}
                     >
-                      <X size={10} className="text-[var(--muted-foreground)]" />
+                      <X size={10} style={{ color: 'var(--muted-foreground)' }} />
                     </button>
                   </div>
                 );
@@ -69,9 +114,19 @@ export function SidebarFile() {
         )}
 
         {/* File Tree section */}
-        <div className="py-0.5">
-          <div className="flex items-center gap-1 px-3 py-[3px] text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-            <ChevronDown size={10} className="shrink-0" />
+        <div style={{ paddingTop: '4px', paddingBottom: '4px' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '6px 6px 4px',
+            fontSize: '10px',
+            fontWeight: 600,
+            textTransform: 'uppercase' as const,
+            letterSpacing: '0.05em',
+            color: 'var(--text-tertiary)',
+          }}>
+            <ChevronDown size={10} style={{ flexShrink: 0, color: 'var(--text-tertiary)' }} />
             {workingDirectory ? workingDirectory.split('/').pop() : 'Workspace'}
           </div>
           {fileTree ? (
@@ -88,12 +143,20 @@ export function SidebarFile() {
                 : null}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center pt-10 pb-8 px-4 text-center">
-              <Files size={28} className="text-[var(--muted-foreground)] mb-2 opacity-30" />
-              <p className="text-[11px] text-[var(--muted-foreground)] leading-relaxed">
-                Open a folder to start
-                <br />
-                browsing files
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingTop: '40px',
+              paddingBottom: '32px',
+              paddingLeft: '16px',
+              paddingRight: '16px',
+              textAlign: 'center',
+            }}>
+              <Files size={24} style={{ color: 'var(--text-quaternary)', marginBottom: '8px' }} />
+              <p style={{ fontSize: '11px', color: 'var(--text-tertiary)', lineHeight: 1.5 }}>
+                Open a folder to browse files
               </p>
             </div>
           )}

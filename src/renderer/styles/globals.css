@@ -1,31 +1,220 @@
 @import "tailwindcss";
 
+/* ===== Dark theme (default) ===== */
 :root {
-  --background: hsl(0, 0%, 9%);
-  --foreground: hsl(0, 0%, 95%);
-  --card: hsl(0, 0%, 12%);
-  --card-foreground: hsl(0, 0%, 95%);
-  --border: hsl(0, 0%, 20%);
-  --primary: hsl(217, 91%, 60%);
+  color-scheme: dark;
+
+  /* Core palette — deep charcoal with warm undertones */
+  --background: hsl(225, 15%, 8%);
+  --background-secondary: hsl(225, 14%, 10%);
+  --foreground: hsl(220, 15%, 92%);
+
+  /* Surface layers */
+  --card: hsl(225, 14%, 11%);
+  --card-hover: hsl(225, 14%, 13%);
+  --card-foreground: hsl(220, 15%, 92%);
+
+  /* Borders — subtle, low contrast */
+  --border: hsl(225, 10%, 16%);
+  --border-subtle: hsl(225, 10%, 13%);
+  --border-strong: hsl(225, 10%, 22%);
+
+  /* Primary — Claude's warm coral/orange */
+  --primary: hsl(24, 90%, 58%);
+  --primary-hover: hsl(24, 90%, 52%);
   --primary-foreground: hsl(0, 0%, 100%);
-  --muted: hsl(0, 0%, 15%);
-  --muted-foreground: hsl(0, 0%, 55%);
-  --accent: hsl(142, 71%, 45%);
+  --primary-muted: hsl(24, 80%, 58%, 0.12);
+
+  /* Muted — softer backgrounds */
+  --muted: hsl(225, 12%, 14%);
+  --muted-hover: hsl(225, 12%, 17%);
+  --muted-foreground: hsl(220, 10%, 50%);
+
+  /* Accent — soft teal for success */
+  --accent: hsl(160, 60%, 45%);
   --accent-foreground: hsl(0, 0%, 100%);
-  --destructive: hsl(0, 84%, 60%);
+
+  /* Destructive */
+  --destructive: hsl(0, 72%, 55%);
   --destructive-foreground: hsl(0, 0%, 100%);
-  --ring: hsl(217, 91%, 60%);
-  --radius: 6px;
+
+  /* Ring / focus */
+  --ring: hsl(24, 90%, 58%, 0.4);
+
+  --radius: 8px;
 
   /* Agent status colors */
-  --status-running: hsl(142, 71%, 45%);
-  --status-idle: hsl(45, 93%, 47%);
-  --status-stopped: hsl(0, 0%, 45%);
-  --status-error: hsl(0, 84%, 60%);
+  --status-running: hsl(160, 60%, 45%);
+  --status-idle: hsl(45, 85%, 55%);
+  --status-stopped: hsl(220, 10%, 40%);
+  --status-error: hsl(0, 72%, 55%);
 
-  /* Sidebar widths */
-  --sidebar-file-width: 200px;
-  --sidebar-agent-width: 240px;
+  /* Sidebar */
+  --sidebar-bg: hsl(225, 16%, 9%);
+  --sidebar-hover: hsl(225, 14%, 13%);
+  --sidebar-active: hsl(24, 80%, 58%, 0.1);
+  --sidebar-active-border: hsl(24, 90%, 58%);
+
+  /* Text hierarchy */
+  --text-primary: hsl(220, 15%, 92%);
+  --text-secondary: hsl(220, 10%, 65%);
+  --text-tertiary: hsl(220, 10%, 50%);
+  --text-quaternary: hsl(220, 10%, 35%);
+
+  /* Input bar */
+  --input-bg: hsl(225, 14%, 11%);
+  --input-border: hsl(225, 10%, 16%);
+  --input-border-focus: hsl(225, 10%, 24%);
+  --input-shadow: 0 1px 4px hsl(225, 20%, 4%, 0.3);
+  --input-shadow-focus: 0 0 0 1px hsl(225, 10%, 22%), 0 2px 12px hsl(225, 20%, 4%, 0.5);
+
+  /* Send button */
+  --send-bg: hsl(220, 10%, 85%);
+  --send-bg-hover: hsl(220, 10%, 95%);
+  --send-fg: hsl(225, 14%, 11%);
+  --send-bg-disabled: hsl(225, 10%, 16%);
+  --send-fg-disabled: hsl(220, 10%, 30%);
+
+  /* Scrollbar */
+  --scrollbar-thumb: hsl(225, 10%, 20%);
+  --scrollbar-thumb-hover: hsl(225, 10%, 28%);
+
+  /* Title/status bar gradient */
+  --chrome-from: hsl(225, 14%, 12%);
+  --chrome-to: hsl(225, 14%, 10%);
+  --statusbar-from: hsl(225, 14%, 10%);
+  --statusbar-to: hsl(225, 16%, 9%);
+
+  /* Icon buttons */
+  --icon-btn-hover: hsl(225, 12%, 16%);
+  --icon-btn-color: hsl(220, 10%, 40%);
+  --icon-btn-color-hover: hsl(220, 10%, 60%);
+  --icon-btn-color-disabled: hsl(220, 10%, 25%);
+
+  /* Status indicator */
+  --status-ready-dot: hsl(220, 10%, 35%);
+  --status-running-text: hsl(160, 55%, 52%);
+  --status-meta-text: hsl(220, 10%, 38%);
+  --usage-bar-bg: hsl(225, 10%, 18%);
+  --usage-bar-low: hsl(220, 10%, 40%);
+  --usage-bar-mid: hsl(40, 70%, 55%);
+  --usage-bar-high: hsl(0, 65%, 55%);
+
+  /* Shortcut hint */
+  --hint-text: hsl(220, 10%, 30%);
+  --kbd-bg: hsl(225, 12%, 14%);
+  --kbd-border: hsl(225, 10%, 18%);
+  --hint-dot: hsl(220, 10%, 22%);
+
+  /* Stop button */
+  --stop-bg: hsl(0, 72%, 50%);
+  --stop-bg-hover: hsl(0, 72%, 45%);
+
+  /* Shimmer */
+  --shimmer-mid: hsl(225, 14%, 18%);
+
+  /* Avatar */
+  --user-avatar-bg: var(--muted);
+  --user-avatar-ring: var(--border);
+  --user-avatar-color: var(--muted-foreground);
+}
+
+/* ===== Light theme ===== */
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --background: hsl(0, 0%, 100%);
+    --background-secondary: hsl(220, 14%, 97%);
+    --foreground: hsl(224, 20%, 14%);
+
+    --card: hsl(220, 14%, 97%);
+    --card-hover: hsl(220, 14%, 94%);
+    --card-foreground: hsl(224, 20%, 14%);
+
+    --border: hsl(220, 13%, 90%);
+    --border-subtle: hsl(220, 13%, 93%);
+    --border-strong: hsl(220, 10%, 80%);
+
+    --primary: hsl(24, 90%, 50%);
+    --primary-hover: hsl(24, 90%, 44%);
+    --primary-foreground: hsl(0, 0%, 100%);
+    --primary-muted: hsl(24, 80%, 50%, 0.1);
+
+    --muted: hsl(220, 14%, 94%);
+    --muted-hover: hsl(220, 14%, 90%);
+    --muted-foreground: hsl(220, 10%, 45%);
+
+    --accent: hsl(160, 60%, 38%);
+    --accent-foreground: hsl(0, 0%, 100%);
+
+    --destructive: hsl(0, 72%, 50%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+
+    --ring: hsl(24, 90%, 50%, 0.35);
+
+    --status-running: hsl(160, 60%, 38%);
+    --status-idle: hsl(45, 85%, 45%);
+    --status-stopped: hsl(220, 10%, 60%);
+    --status-error: hsl(0, 72%, 50%);
+
+    --sidebar-bg: hsl(220, 14%, 96%);
+    --sidebar-hover: hsl(220, 14%, 92%);
+    --sidebar-active: hsl(24, 80%, 50%, 0.08);
+    --sidebar-active-border: hsl(24, 90%, 50%);
+
+    --text-primary: hsl(224, 20%, 14%);
+    --text-secondary: hsl(220, 10%, 40%);
+    --text-tertiary: hsl(220, 10%, 55%);
+    --text-quaternary: hsl(220, 10%, 72%);
+
+    --input-bg: hsl(0, 0%, 100%);
+    --input-border: hsl(220, 13%, 88%);
+    --input-border-focus: hsl(220, 13%, 78%);
+    --input-shadow: 0 1px 3px hsl(220, 20%, 80%, 0.3);
+    --input-shadow-focus: 0 0 0 1px hsl(220, 13%, 82%), 0 2px 8px hsl(220, 20%, 80%, 0.3);
+
+    --send-bg: hsl(224, 20%, 18%);
+    --send-bg-hover: hsl(224, 20%, 10%);
+    --send-fg: hsl(0, 0%, 100%);
+    --send-bg-disabled: hsl(220, 13%, 92%);
+    --send-fg-disabled: hsl(220, 10%, 70%);
+
+    --scrollbar-thumb: hsl(220, 10%, 82%);
+    --scrollbar-thumb-hover: hsl(220, 10%, 72%);
+
+    --chrome-from: hsl(220, 14%, 97%);
+    --chrome-to: hsl(220, 14%, 96%);
+    --statusbar-from: hsl(220, 14%, 96%);
+    --statusbar-to: hsl(220, 14%, 95%);
+
+    --icon-btn-hover: hsl(220, 14%, 92%);
+    --icon-btn-color: hsl(220, 10%, 55%);
+    --icon-btn-color-hover: hsl(220, 10%, 35%);
+    --icon-btn-color-disabled: hsl(220, 10%, 78%);
+
+    --status-ready-dot: hsl(220, 10%, 72%);
+    --status-running-text: hsl(160, 55%, 38%);
+    --status-meta-text: hsl(220, 10%, 60%);
+    --usage-bar-bg: hsl(220, 13%, 90%);
+    --usage-bar-low: hsl(220, 10%, 65%);
+    --usage-bar-mid: hsl(40, 70%, 45%);
+    --usage-bar-high: hsl(0, 65%, 50%);
+
+    --hint-text: hsl(220, 10%, 72%);
+    --kbd-bg: hsl(220, 14%, 94%);
+    --kbd-border: hsl(220, 13%, 88%);
+    --hint-dot: hsl(220, 10%, 82%);
+
+    --stop-bg: hsl(0, 72%, 50%);
+    --stop-bg-hover: hsl(0, 72%, 45%);
+
+    --shimmer-mid: hsl(220, 14%, 90%);
+
+    --user-avatar-bg: hsl(220, 14%, 94%);
+    --user-avatar-ring: hsl(220, 13%, 88%);
+    --user-avatar-color: hsl(220, 10%, 50%);
+  }
 }
 
 * {
@@ -37,14 +226,16 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -52,10 +243,204 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(0, 0%, 25%);
-  border-radius: 4px;
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(0, 0%, 35%);
+  background: var(--scrollbar-thumb-hover);
+}
+
+/* Selection */
+::selection {
+  background: hsl(24, 90%, 58%, 0.3);
+}
+
+/* Smooth animations */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes subtle-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.animate-shimmer {
+  background: linear-gradient(90deg, transparent, var(--shimmer-mid), transparent);
+  background-size: 200% 100%;
+  animation: shimmer 2s infinite;
+}
+
+.animate-subtle-pulse {
+  animation: subtle-pulse 2s ease-in-out infinite;
+}
+
+/* Focus visible */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Drag region for macOS */
+.drag-region {
+  -webkit-app-region: drag;
+}
+
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Markdown body */
+.markdown-body {
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  color: var(--foreground);
+  font-weight: 600;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  line-height: 1.3;
+}
+
+.markdown-body h1 { font-size: 1.5em; }
+.markdown-body h2 { font-size: 1.25em; }
+.markdown-body h3 { font-size: 1.1em; }
+
+.markdown-body p {
+  margin-bottom: 0.75em;
+}
+
+.markdown-body a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.markdown-body code {
+  font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+  font-size: 0.9em;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--text-secondary);
+}
+
+.markdown-body pre {
+  margin: 0.75em 0;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--muted);
+  overflow-x: auto;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  background: none;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.markdown-body blockquote {
+  margin: 0.75em 0;
+  padding: 4px 16px;
+  border-left: 3px solid var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0.5em 0;
+  padding-left: 1.5em;
+}
+
+.markdown-body li {
+  margin: 0.25em 0;
+}
+
+.markdown-body hr {
+  margin: 1.5em 0;
+  border: none;
+  border-top: 1px solid var(--border);
+}
+
+.markdown-body table {
+  width: 100%;
+  margin: 0.75em 0;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.markdown-body th,
+.markdown-body td {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.markdown-body th {
+  background: var(--muted);
+  font-weight: 600;
+}
+
+.markdown-body img {
+  max-width: 100%;
+  border-radius: 6px;
+}
+
+/* ===== Resizable Panel Handle ===== */
+.panel-resize-handle {
+  width: 1px;
+  background: var(--border);
+  transition: background 0.15s ease;
+}
+
+.panel-resize-handle:hover,
+.panel-resize-handle[data-resize-handle-active] {
+  background: var(--primary);
 }

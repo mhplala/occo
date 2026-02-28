@@ -3,6 +3,7 @@ import { ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { FileIcon } from './FileIcon';
 import { useFileStore } from '../../stores/fileStore';
+import { useUIStore } from '../../stores/uiStore';
 import type { FileNode } from '@shared/types';
 
 interface FileTreeNodeProps {
@@ -33,11 +34,20 @@ export function FileTreeNode({ node, depth }: FileTreeNodeProps) {
 
   const handleClick = useCallback(() => {
     if (node.isDirectory) {
-      setExpanded((e) => !e);
+      const willExpand = !expanded;
+      setExpanded(willExpand);
+      if (willExpand && (!node.children || node.children.length === 0)) {
+        window.api.fs.readDir(node.path).then((children) => {
+          useFileStore.getState().updateNode(node.path, { children });
+        }).catch((err) => {
+          console.error('Failed to load directory:', err);
+        });
+      }
     } else {
       openFile(node.path);
+      useUIStore.getState().showPreviewPanel();
     }
-  }, [node, openFile]);
+  }, [node, openFile, expanded]);
 
   const statusColor = node.gitStatus ? GIT_STATUS_COLORS[node.gitStatus] : '';
   const statusLabel = node.gitStatus ? GIT_STATUS_LABELS[node.gitStatus] : '';
@@ -47,39 +57,50 @@ export function FileTreeNode({ node, depth }: FileTreeNodeProps) {
       <button
         onClick={handleClick}
         className={cn(
-          'flex items-center w-full text-left h-[22px] text-[12px] hover:bg-[var(--muted)] transition-colors',
-          isActive && 'bg-[var(--muted)] text-[var(--primary)]'
+          'w-full text-left transition-all',
+          isActive
+            ? 'bg-[var(--sidebar-active)] text-[var(--foreground)]'
+            : 'hover:bg-[var(--sidebar-hover)] text-[var(--muted-foreground)]'
         )}
-        style={{ paddingLeft: depth * 12 + 4 }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          height: '26px',
+          fontSize: '12px',
+          borderRadius: '5px',
+          paddingLeft: depth * 12 + 6,
+          paddingRight: 8,
+          fontWeight: isActive ? 500 : 400,
+        }}
       >
         {/* Chevron for directories */}
-        <span className="w-4 shrink-0 flex items-center justify-center">
+        <span style={{ width: '16px', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           {node.isDirectory && (
             expanded
-              ? <ChevronDown size={12} className="text-[var(--muted-foreground)]" />
-              : <ChevronRight size={12} className="text-[var(--muted-foreground)]" />
+              ? <ChevronDown size={10} style={{ color: 'var(--text-tertiary)' }} />
+              : <ChevronRight size={10} style={{ color: 'var(--text-tertiary)' }} />
           )}
         </span>
 
         {/* Icon */}
-        <span className="mr-1.5 flex items-center">
+        <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0, marginRight: '6px' }}>
           {node.isDirectory ? (
             expanded
-              ? <FolderOpen size={14} className="text-[var(--status-idle)]" />
-              : <Folder size={14} className="text-[var(--muted-foreground)]" />
+              ? <FolderOpen size={14} style={{ color: 'var(--primary)' }} />
+              : <Folder size={14} style={{ color: 'var(--text-secondary)' }} />
           ) : (
             <FileIcon name={node.name} />
           )}
         </span>
 
         {/* Name */}
-        <span className={cn('truncate flex-1', statusColor)}>
+        <span className={statusColor} style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {node.name}
         </span>
 
         {/* Git status badge */}
         {statusLabel && (
-          <span className={cn('text-[10px] mr-2 font-mono', statusColor)}>
+          <span className={statusColor} style={{ fontSize: '10px', marginLeft: '4px', marginRight: '2px', fontFamily: "'SF Mono', monospace" }}>
             {statusLabel}
           </span>
         )}

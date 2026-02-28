@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC } from '../shared/constants';
-import type { SessionInfo, FileNode, CLIEvent } from '../shared/types';
+import type { SessionInfo, FileNode, CLIEvent, ChatMessage } from '../shared/types';
 
 const api = {
   // === Session ===
@@ -14,14 +14,23 @@ const api = {
       resumeSessionId?: string;
     }): Promise<string> => ipcRenderer.invoke(IPC.SESSION_CREATE, options),
 
-    send: (sessionId: string, message: string): Promise<void> =>
+    send: (sessionId: string, message: string): Promise<ChatMessage> =>
       ipcRenderer.invoke(IPC.SESSION_SEND, sessionId, message),
+
+    answer: (sessionId: string, toolUseId: string, answer: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.SESSION_ANSWER, sessionId, toolUseId, answer),
 
     stop: (sessionId: string): Promise<void> =>
       ipcRenderer.invoke(IPC.SESSION_STOP, sessionId),
 
     list: (): Promise<SessionInfo[]> =>
       ipcRenderer.invoke(IPC.SESSION_LIST),
+
+    delete: (sessionId: string): Promise<void> =>
+      ipcRenderer.invoke(IPC.SESSION_DELETE, sessionId),
+
+    getMessages: (sessionId: string): Promise<ChatMessage[]> =>
+      ipcRenderer.invoke(IPC.SESSION_MESSAGES, sessionId),
 
     onEvent: (callback: (sessionId: string, event: CLIEvent) => void) => {
       const handler = (_: Electron.IpcRendererEvent, sessionId: string, event: CLIEvent) => {
@@ -37,6 +46,22 @@ const api = {
       };
       ipcRenderer.on(IPC.SESSION_STATUS, handler);
       return () => ipcRenderer.removeListener(IPC.SESSION_STATUS, handler);
+    },
+
+    onMessage: (callback: (message: ChatMessage) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, message: ChatMessage) => {
+        callback(message);
+      };
+      ipcRenderer.on(IPC.SESSION_MESSAGE, handler);
+      return () => ipcRenderer.removeListener(IPC.SESSION_MESSAGE, handler);
+    },
+
+    onMessageUpdate: (callback: (message: ChatMessage) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, message: ChatMessage) => {
+        callback(message);
+      };
+      ipcRenderer.on(IPC.SESSION_MESSAGE_UPDATE, handler);
+      return () => ipcRenderer.removeListener(IPC.SESSION_MESSAGE_UPDATE, handler);
     },
   },
 
@@ -62,6 +87,9 @@ const api = {
 
     readFile: (filePath: string): Promise<string> =>
       ipcRenderer.invoke(IPC.FS_READ_FILE, filePath),
+
+    readFileBase64: (filePath: string): Promise<string> =>
+      ipcRenderer.invoke(IPC.FS_READ_FILE_BASE64, filePath),
 
     writeFile: (filePath: string, content: string): Promise<void> =>
       ipcRenderer.invoke(IPC.FS_WRITE_FILE, filePath, content),

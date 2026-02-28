@@ -1,3 +1,6 @@
+# Claude Code settings (local)
+.claude/
+
 # Logs
 logs
 *.log

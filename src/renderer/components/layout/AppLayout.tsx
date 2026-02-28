@@ -1,42 +1,85 @@
-import { Group, Panel, Separator } from 'react-resizable-panels';
 import { SidebarFile } from './SidebarFile';
 import { SidebarAgent } from './SidebarAgent';
 import { MainPanel } from './MainPanel';
 import { StatusBar } from './StatusBar';
-
-function ResizeHandle() {
-  return (
-    <Separator className="w-[1px] bg-[var(--border)] hover:bg-[var(--primary)] active:bg-[var(--primary)] transition-colors data-[resize-handle-active]:bg-[var(--primary)]" />
-  );
-}
+import { useUIStore } from '../../stores/uiStore';
 
 export function AppLayout() {
+  const showFileTree = useUIStore((s) => s.isSidebarFileVisible);
+  const showAgentList = useUIStore((s) => s.isSidebarAgentVisible);
+
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden">
-      {/* Draggable region for macOS traffic lights */}
+    <div style={{
+      height: '100vh',
+      width: '100vw',
+      display: 'flex',
+      flexDirection: 'column',
+      overflow: 'hidden',
+      background: 'var(--background)',
+    }}>
+      {/* macOS Title Bar */}
       <div
-        className="h-10 shrink-0 bg-[var(--card)] border-b border-[var(--border)]"
-        style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
-      />
+        className="drag-region"
+        style={{
+          height: '40px',
+          flexShrink: 0,
+          display: 'flex',
+          alignItems: 'center',
+          paddingLeft: '16px',
+          paddingRight: '16px',
+          borderBottom: '1px solid var(--border-subtle)',
+          background: 'linear-gradient(180deg, var(--chrome-from) 0%, var(--chrome-to) 100%)',
+        }}
+      >
+        {/* Traffic light spacer (macOS) */}
+        <div style={{ width: '70px', flexShrink: 0 }} />
+        {/* App title */}
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span style={{
+            fontSize: '11px',
+            fontWeight: 500,
+            color: 'var(--text-tertiary)',
+            letterSpacing: '0.02em',
+          }}>
+            Claude Client
+          </span>
+        </div>
+        <div style={{ width: '70px', flexShrink: 0 }} />
+      </div>
 
       {/* Main content area */}
-      <Group orientation="horizontal" className="flex-1">
-        <Panel defaultSize={14} minSize={10} maxSize={25}>
-          <SidebarFile />
-        </Panel>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'row', minHeight: 0 }}>
+        {/* Agent Sidebar */}
+        {showAgentList && (
+          <div style={{
+            width: '240px',
+            flexShrink: 0,
+            overflow: 'hidden',
+            background: 'var(--sidebar-bg)',
+            borderRight: '1px solid var(--border)',
+          }}>
+            <SidebarAgent />
+          </div>
+        )}
 
-        <ResizeHandle />
+        {/* File Sidebar */}
+        {showFileTree && (
+          <div style={{
+            width: '220px',
+            flexShrink: 0,
+            overflow: 'hidden',
+            background: 'var(--sidebar-bg)',
+            borderRight: '1px solid var(--border)',
+          }}>
+            <SidebarFile />
+          </div>
+        )}
 
-        <Panel defaultSize={17} minSize={12} maxSize={28}>
-          <SidebarAgent />
-        </Panel>
-
-        <ResizeHandle />
-
-        <Panel minSize={40}>
+        {/* Main Panel */}
+        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <MainPanel />
-        </Panel>
-      </Group>
+        </div>
+      </div>
 
       {/* Status Bar */}
       <StatusBar />

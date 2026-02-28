@@ -1,27 +1,40 @@
 // === CLI Event Types ===
+// These types match the actual Claude CLI --output-format stream-json output.
 
 export interface CLISystemEvent {
   type: 'system';
-  subtype: 'init' | string;
+  subtype: 'init' | 'hook_started' | 'hook_response' | string;
   session_id: string;
   message?: string;
+  // init event fields
+  tools?: string[];
+  model?: string;
 }
 
+/** Actual CLI output: {"type":"assistant","message":{...Anthropic MessageParam...},"session_id":"..."} */
 export interface CLIAssistantEvent {
-  type: 'message';
-  role: 'assistant';
-  model: string;
-  content: ContentBlock[];
-  stop_reason: string | null;
-  usage?: TokenUsage;
+  type: 'assistant';
+  message: {
+    role: 'assistant';
+    model: string;
+    content: ContentBlock[];
+    stop_reason: string | null;
+    usage?: TokenUsage;
+  };
+  session_id: string;
+  parent_tool_use_id?: string | null;
 }
 
 export interface CLIResultEvent {
   type: 'result';
+  subtype?: string;
   duration_ms: number;
-  cost?: TokenUsage;
   result?: string;
   session_id: string;
+  total_cost_usd?: number;
+  is_error?: boolean;
+  errors?: string[];
+  usage?: TokenUsage;
 }
 
 export type ContentBlock =
@@ -36,7 +49,30 @@ export interface TokenUsage {
   cache_read_input_tokens?: number;
 }
 
-export type CLIEvent = CLISystemEvent | CLIAssistantEvent | CLIResultEvent;
+/** Raw Anthropic streaming event, emitted when --include-partial-messages is used */
+export interface CLIStreamEvent {
+  type: 'stream_event';
+  session_id: string;
+  event: {
+    type: 'content_block_start' | 'content_block_delta' | 'content_block_stop' |
+          'message_start' | 'message_delta' | 'message_stop' | string;
+    index?: number;
+    content_block?: ContentBlock & { caller?: unknown };
+    delta?: { type: string; text?: string; stop_reason?: string };
+    /** Token usage — present on message_delta events */
+    usage?: TokenUsage;
+    /** Message metadata — present on message_start events */
+    message?: { model?: string; id?: string };
+  };
+}
+
+/** Rate limit info, can be safely ignored for UI purposes */
+export interface CLIRateLimitEvent {
+  type: 'rate_limit_event';
+  session_id: string;
+}
+
+export type CLIEvent = CLISystemEvent | CLIAssistantEvent | CLIResultEvent | CLIStreamEvent | CLIRateLimitEvent;
 
 // === Session Types ===
 

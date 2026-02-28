@@ -47,6 +47,11 @@ export class FileService {
     return fs.readFile(filePath, 'utf-8');
   }
 
+  async readFileBase64(filePath: string): Promise<string> {
+    const buffer = await fs.readFile(filePath);
+    return buffer.toString('base64');
+  }
+
   async writeFile(filePath: string, content: string): Promise<void> {
     await fs.writeFile(filePath, content, 'utf-8');
   }

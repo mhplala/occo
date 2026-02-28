@@ -35,12 +35,14 @@ const FILENAME_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export function FileIcon({ name, size = 14 }: { name: string; size?: number }) {
+  const iconStyle = { flexShrink: 0, color: 'var(--muted-foreground)' } as const;
+
   const ByName = FILENAME_ICON_MAP[name];
-  if (ByName) return <ByName size={size} className="shrink-0 text-[var(--muted-foreground)]" />;
+  if (ByName) return <ByName size={size} style={iconStyle} />;
 
   const ext = name.split('.').pop() ?? '';
   const ByExt = EXTENSION_ICON_MAP[ext];
-  if (ByExt) return <ByExt size={size} className="shrink-0 text-[var(--muted-foreground)]" />;
+  if (ByExt) return <ByExt size={size} style={iconStyle} />;
 
-  return <File size={size} className="shrink-0 text-[var(--muted-foreground)]" />;
+  return <File size={size} style={iconStyle} />;
 }

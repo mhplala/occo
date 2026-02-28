@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { ChevronRight, ChevronDown, Users } from 'lucide-react';
 import type { TeamInfo, SessionInfo } from '@shared/types';
 import { useSessionStore } from '../../stores/sessionStore';
@@ -10,32 +10,61 @@ interface TeamGroupProps {
 
 export function TeamGroup({ team }: TeamGroupProps) {
   const [expanded, setExpanded] = useState(true);
-  const members = useSessionStore((s) => {
+  const [hovered, setHovered] = useState(false);
+  const sessions = useSessionStore((s) => s.sessions);
+  const members = useMemo(() => {
     return team.members
-      .map((id) => s.sessions.get(id)?.info)
+      .map((id) => sessions.get(id)?.info)
       .filter((info): info is SessionInfo => !!info);
-  });
+  }, [sessions, team.members]);
   const runningCount = members.filter((m) => m.status === 'running').length;
 
   return (
     <div>
       <button
         onClick={() => setExpanded((e) => !e)}
-        className="flex items-center gap-1.5 w-full px-3 py-1 text-left hover:bg-[var(--muted)] transition-colors"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '4px',
+          width: '100%',
+          padding: '8px',
+          textAlign: 'left',
+          border: 'none',
+          borderRadius: '6px',
+          cursor: 'pointer',
+          transition: 'background 0.15s ease',
+          background: hovered ? 'var(--sidebar-hover)' : 'transparent',
+          color: 'inherit',
+        }}
       >
         {expanded ? (
-          <ChevronDown size={10} className="text-[var(--muted-foreground)] shrink-0" />
+          <ChevronDown size={10} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} />
         ) : (
-          <ChevronRight size={10} className="text-[var(--muted-foreground)] shrink-0" />
+          <ChevronRight size={10} style={{ color: 'var(--muted-foreground)', flexShrink: 0 }} />
         )}
-        <Users size={12} className="text-[var(--primary)] shrink-0" />
-        <span className="text-[12px] font-medium truncate flex-1">{team.name}</span>
-        <span className="text-[10px] text-[var(--muted-foreground)]">
+        <Users size={12} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+        <span style={{
+          fontSize: '12px',
+          fontWeight: 500,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          flex: 1,
+        }}>{team.name}</span>
+        <span style={{
+          fontSize: '10px',
+          color: 'var(--text-tertiary)',
+          fontFamily: "'SF Mono', monospace",
+          fontVariantNumeric: 'tabular-nums',
+        }}>
           {runningCount}/{members.length}
         </span>
       </button>
       {expanded && (
-        <div className="pl-2">
+        <div style={{ paddingLeft: '16px', marginTop: '1px' }}>
           {members.map((member) => (
             <AgentItem key={member.id} session={member} />
           ))}
