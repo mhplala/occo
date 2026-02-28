@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ToolCallBlock } from './ToolCallBlock';
@@ -79,7 +80,12 @@ function renderContentBlocks(content: ContentBlock[], isUser: boolean) {
   while (i < content.length) {
     const block = content[i];
 
-    if (block.type === 'text') {
+    if (block.type === 'thinking') {
+      // Render thinking blocks as collapsible sections
+      if (block.thinking) {
+        elements.push(<ThinkingBlockCollapsible key={i} text={block.thinking} />);
+      }
+    } else if (block.type === 'text') {
       if (isUser) {
         // User messages: plain text, no markdown
         elements.push(
@@ -126,4 +132,64 @@ function renderContentBlocks(content: ContentBlock[], isUser: boolean) {
   }
 
   return elements;
+}
+
+function ThinkingBlockCollapsible({ text }: { text: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const preview = text.slice(0, 80).replace(/\n/g, ' ');
+
+  return (
+    <div style={{
+      borderRadius: '8px',
+      border: '1px solid var(--border)',
+      background: 'var(--muted)',
+      overflow: 'hidden',
+    }}>
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '6px',
+          width: '100%',
+          padding: '8px 12px',
+          background: 'none',
+          border: 'none',
+          cursor: 'pointer',
+          color: 'var(--text-tertiary)',
+          fontSize: '12px',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{
+          display: 'inline-block',
+          transition: 'transform 0.15s',
+          transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+          fontSize: '10px',
+        }}>
+          ▶
+        </span>
+        <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>Thinking</span>
+        {!isOpen && (
+          <span style={{ opacity: 0.6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
+            {preview}...
+          </span>
+        )}
+      </button>
+      {isOpen && (
+        <div style={{
+          padding: '0 12px 10px',
+          fontSize: '12px',
+          color: 'var(--text-secondary)',
+          lineHeight: 1.6,
+          whiteSpace: 'pre-wrap',
+          wordBreak: 'break-word',
+          maxHeight: '300px',
+          overflowY: 'auto',
+        }}>
+          {text}
+        </div>
+      )}
+    </div>
+  );
 }

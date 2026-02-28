@@ -24,6 +24,11 @@ export function ConversationView() {
   const isRunning = session?.info.status === 'running';
   const [dismissedQuestionId, setDismissedQuestionId] = useState<string | null>(null);
 
+  // Reset dismissed question state when switching sessions
+  useEffect(() => {
+    setDismissedQuestionId(null);
+  }, [activeSessionId]);
+
   // Detect pending AskUserQuestion (tool_use with no matching tool_result)
   const pendingQuestion = useMemo(() => {
     if (!messages.length) return null;

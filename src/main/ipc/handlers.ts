@@ -86,8 +86,9 @@ export function registerIpcHandlers(
       }
     }
 
-    // Send to CLI process — CLI accepts plain text as the AskUserQuestion answer
-    await sessionManager.sendMessage(sessionId, answer);
+    // Send to CLI process — pass toolUseId as parent_tool_use_id so CLI
+    // knows this is a response to the AskUserQuestion tool_use, not a new user message.
+    await sessionManager.sendMessage(sessionId, answer, toolUseId);
   });
 
   ipcMain.handle(IPC.SESSION_STOP, async (_event, sessionId: string) => {
@@ -118,8 +119,25 @@ export function registerIpcHandlers(
 
   // Forward session events to renderer — create and persist messages
   sessionManager.on('session:event', (sessionId: string, event: CLIEvent) => {
-    // Don't log noisy stream_event deltas at full verbosity
-    if (event.type !== 'stream_event' && event.type !== 'rate_limit_event') {
+    // Structured logging — skip noisy delta events
+    if (event.type === 'stream_event') {
+      const se = event.event;
+      // Only log non-delta events (start/stop/message_delta with usage)
+      if (se.type !== 'content_block_delta') {
+        const blockInfo = se.content_block ? ` block=${se.content_block.type}${se.content_block.type === 'tool_use' ? `:${(se.content_block as {name?:string}).name}` : ''}` : '';
+        const usageInfo = se.usage ? ` usage=in:${se.usage.input_tokens}/out:${se.usage.output_tokens}` : '';
+        console.log(`[ipc:stream] session=${sessionId.slice(0, 8)} evt=${se.type} idx=${se.index ?? '-'}${blockInfo}${usageInfo}`);
+      }
+    } else if (event.type === 'assistant') {
+      const aEvt = event as import('../../shared/types').CLIAssistantEvent;
+      const blocks = aEvt.message.content.map((b) => {
+        if (b.type === 'text') return `text(${b.text.length}ch)`;
+        if (b.type === 'tool_use') return `tool_use:${b.name}`;
+        if (b.type === 'tool_result') return `tool_result:${b.tool_use_id.slice(0, 8)}`;
+        return (b as { type: string }).type;
+      });
+      console.log(`[ipc:assistant] session=${sessionId.slice(0, 8)} blocks=[${blocks.join(', ')}] stop=${aEvt.message.stop_reason} parent=${aEvt.parent_tool_use_id ?? 'none'}`);
+    } else if (event.type !== 'rate_limit_event') {
       console.log(`[ipc:event] session=${sessionId.slice(0, 8)} type=${event.type}${event.type === 'system' ? `:${(event as CLISystemEvent).subtype}` : ''}`);
     }
 
@@ -127,48 +145,81 @@ export function registerIpcHandlers(
       case 'stream_event': {
         const streamEvt = event.event;
 
-        if (streamEvt.type === 'content_block_delta' && streamEvt.delta?.text) {
-          // Real-time text streaming — append delta to current message
+        // Helper: ensure we have a current assistant message to append to
+        const ensureMsg = (): ChatMessage => {
           let existing = currentAssistantMsg.get(sessionId);
           if (!existing) {
-            // Create the message on first delta (before any assistant event)
             existing = {
               id: randomUUID(),
               sessionId,
               role: 'assistant',
-              content: [{ type: 'text', text: '' }],
+              content: [],
               timestamp: Date.now(),
             };
             currentAssistantMsg.set(sessionId, existing);
             db.saveMessage(existing);
             sendToRenderer(IPC.SESSION_MESSAGE, existing);
           }
+          return existing;
+        };
 
-          // Find or create the last text block to append to
-          let lastTextBlock = existing.content[existing.content.length - 1];
-          if (!lastTextBlock || lastTextBlock.type !== 'text') {
-            lastTextBlock = { type: 'text', text: '' };
-            existing.content = [...existing.content, lastTextBlock];
-          }
-
-          // Append the delta text
-          if (lastTextBlock.type === 'text') {
-            lastTextBlock.text += streamEvt.delta.text;
-          }
-
-          // Send incremental update to renderer (don't persist every delta — too noisy for DB)
-          sendToRenderer(IPC.SESSION_MESSAGE_UPDATE, { ...existing, content: [...existing.content] });
-        } else if (streamEvt.type === 'content_block_start' && streamEvt.content_block) {
-          // New content block starting (could be tool_use, text, etc.)
+        if (streamEvt.type === 'content_block_start' && streamEvt.content_block) {
+          // New content block starting — add placeholder to message
           const block = streamEvt.content_block;
-          const existing = currentAssistantMsg.get(sessionId);
-          if (existing && block.type === 'tool_use') {
-            // Add the tool_use block placeholder — deltas will fill in the input
-            existing.content = [...existing.content, block];
-            sendToRenderer(IPC.SESSION_MESSAGE_UPDATE, { ...existing, content: [...existing.content] });
+          const msg = ensureMsg();
+
+          if (block.type === 'tool_use') {
+            msg.content = [...msg.content, { ...block, input: {} }];
+          } else if (block.type === 'text') {
+            msg.content = [...msg.content, { type: 'text', text: '' }];
+          } else if (block.type === 'thinking') {
+            msg.content = [...msg.content, { type: 'thinking', thinking: '' }];
+          }
+          // Don't bother sending update for empty placeholder — deltas will follow
+
+        } else if (streamEvt.type === 'content_block_delta' && streamEvt.delta) {
+          const msg = ensureMsg();
+          const idx = streamEvt.index ?? -1;
+          const block = idx >= 0 && idx < msg.content.length ? msg.content[idx] : null;
+
+          if (streamEvt.delta.type === 'text_delta' && streamEvt.delta.text) {
+            // Append text delta to the block at this index
+            if (block && block.type === 'text') {
+              block.text += streamEvt.delta.text;
+            } else {
+              // Fallback: append to last text block or create one
+              let last = msg.content[msg.content.length - 1];
+              if (!last || last.type !== 'text') {
+                last = { type: 'text', text: '' };
+                msg.content = [...msg.content, last];
+              }
+              if (last.type === 'text') last.text += streamEvt.delta.text;
+            }
+            sendToRenderer(IPC.SESSION_MESSAGE_UPDATE, { ...msg, content: [...msg.content] });
+
+          } else if (streamEvt.delta.type === 'thinking_delta' && streamEvt.delta.thinking) {
+            // Append thinking delta — don't send to renderer on every delta (too noisy)
+            if (block && block.type === 'thinking') {
+              block.thinking += streamEvt.delta.thinking;
+            }
+            // No incremental update for thinking — it's hidden by default
+
+          } else if (streamEvt.delta.type === 'input_json_delta' && streamEvt.delta.partial_json) {
+            // tool_use input streaming — accumulate JSON string (will be parsed on assistant event)
+            // We don't parse partial JSON here, just let the assistant event reconcile
+          }
+          // signature_delta: ignored (not needed for UI)
+
+        } else if (streamEvt.type === 'content_block_stop') {
+          // Block complete — persist current state to DB periodically
+          const msg = currentAssistantMsg.get(sessionId);
+          if (msg) {
+            db.updateMessageContent(msg.id, msg.content);
+            sendToRenderer(IPC.SESSION_MESSAGE_UPDATE, { ...msg, content: [...msg.content] });
           }
         }
-        // Forward raw event for metadata tracking
+
+        // Forward raw event for metadata tracking (renderer useSession.ts)
         sendToRenderer(IPC.SESSION_EVENT, sessionId, event);
         break;
       }
@@ -176,16 +227,18 @@ export function registerIpcHandlers(
       case 'assistant': {
         // Authoritative content from CLI — reconcile with our streaming state.
         // This fires periodically (partial) and finally (with stop_reason).
-        const content = event.message.content;
+        //
+        // IMPORTANT: We use the CLI's authoritative content as the source of truth.
+        // This properly handles tool_use blocks (with parsed input), thinking blocks
+        // (with signatures), and any content types we don't stream ourselves.
+        const content = event.message.content as ContentBlock[];
         const existing = currentAssistantMsg.get(sessionId);
 
         if (existing) {
-          // Replace content with authoritative version from CLI
           existing.content = content;
           db.updateMessageContent(existing.id, existing.content);
           sendToRenderer(IPC.SESSION_MESSAGE_UPDATE, existing);
         } else {
-          // No streaming started yet — create message from assistant event
           const msg: ChatMessage = {
             id: randomUUID(),
             sessionId,

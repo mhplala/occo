@@ -39,6 +39,7 @@ export interface CLIResultEvent {
 
 export type ContentBlock =
   | { type: 'text'; text: string }
+  | { type: 'thinking'; thinking: string; signature?: string }
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
   | { type: 'tool_result'; tool_use_id: string; content: string; is_error?: boolean };
 
@@ -58,7 +59,7 @@ export interface CLIStreamEvent {
           'message_start' | 'message_delta' | 'message_stop' | string;
     index?: number;
     content_block?: ContentBlock & { caller?: unknown };
-    delta?: { type: string; text?: string; stop_reason?: string };
+    delta?: { type: string; text?: string; thinking?: string; partial_json?: string; stop_reason?: string };
     /** Token usage — present on message_delta events */
     usage?: TokenUsage;
     /** Message metadata — present on message_start events */

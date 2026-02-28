@@ -197,12 +197,14 @@ export class SessionManager extends EventEmitter {
 
     // Parse stdout using feedBuffer for safe UTF-8 handling
     proc.stdout?.on('data', (chunk: Buffer) => {
-      console.log(`[session:${info.id}] stdout chunk (${chunk.length} bytes)`);
       parser.feedBuffer(chunk);
     });
 
     parser.on('event', (event: CLIEvent) => {
-      console.log(`[session:${info.id}] parsed event type=${event.type}${event.type === 'system' ? `:${(event as CLISystemEvent).subtype}` : ''}${event.type === 'result' ? ` error=${(event as CLIResultEvent).is_error}` : ''}`);
+      // Only log non-streaming events (stream_event logged in handlers.ts with more detail)
+      if (event.type !== 'stream_event' && event.type !== 'rate_limit_event') {
+        console.log(`[session:${info.id.slice(0, 8)}] event type=${event.type}${event.type === 'system' ? `:${(event as CLISystemEvent).subtype}` : ''}${event.type === 'result' ? ` error=${(event as CLIResultEvent).is_error}` : ''}`);
+      }
       // Capture session ID from init event and mark process as ready
       if (event.type === 'system' && event.subtype === 'init') {
         info.conversationId = event.session_id;
@@ -314,7 +316,7 @@ export class SessionManager extends EventEmitter {
   /** Store pending message so event-based retry can re-send it */
   private pendingMessages = new Map<string, string>();
 
-  async sendMessage(sessionId: string, message: string): Promise<void> {
+  async sendMessage(sessionId: string, message: string, parentToolUseId?: string): Promise<void> {
     const session = this.sessions.get(sessionId);
     if (!session) {
       throw new Error(`Session ${sessionId} not found`);
@@ -336,11 +338,11 @@ export class SessionManager extends EventEmitter {
     // Store message for potential retry (if --resume fails, the error handler will re-send)
     this.pendingMessages.set(sessionId, message);
 
-    console.log(`[session:${sessionId}] writing message to stdin (${message.length} chars)`);
-    this.writeMessageToStdin(session, message);
+    console.log(`[session:${sessionId}] writing message to stdin (${message.length} chars, parentToolUseId=${parentToolUseId ?? 'none'})`);
+    this.writeMessageToStdin(session, message, parentToolUseId);
   }
 
-  private writeMessageToStdin(session: ManagedSession, message: string): void {
+  private writeMessageToStdin(session: ManagedSession, message: string, parentToolUseId?: string): void {
     // Use SDKUserMessage format expected by --input-format stream-json
     const input = JSON.stringify({
       type: 'user',
@@ -349,7 +351,7 @@ export class SessionManager extends EventEmitter {
         role: 'user',
         content: message,
       },
-      parent_tool_use_id: null,
+      parent_tool_use_id: parentToolUseId ?? null,
     }) + '\n';
     session.process!.stdin!.write(input);
   }

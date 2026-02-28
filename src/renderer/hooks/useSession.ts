@@ -14,7 +14,6 @@ export function useSessionEventListener() {
   useEffect(() => {
     // Listen for new ChatMessage objects pushed from main process
     const unsubMessage = window.api.session.onMessage((msg: ChatMessage) => {
-      console.log(`[renderer:onMessage] role=${msg.role} session=${msg.sessionId.slice(0, 8)} blocks=${msg.content.map(b => b.type).join(',')}`);
       addMessage(msg.sessionId, msg);
 
       // Update preview for assistant text messages
@@ -28,7 +27,6 @@ export function useSessionEventListener() {
 
     // Listen for message updates (accumulated assistant content blocks)
     const unsubMessageUpdate = window.api.session.onMessageUpdate((msg: ChatMessage) => {
-      console.log(`[renderer:onMessageUpdate] role=${msg.role} session=${msg.sessionId.slice(0, 8)} blocks=${msg.content.length}`);
       updateMessage(msg.sessionId, msg);
 
       // Update preview with latest text
@@ -68,9 +66,12 @@ export function useSessionEventListener() {
               lastToolOutput: undefined,
               lastEventAt: Date.now(),
             });
+          } else {
+            // thinking or text block starting — update heartbeat
+            updateSessionMeta(sessionId, { lastEventAt: Date.now() });
           }
         } else if (streamEvt.type === 'content_block_delta') {
-          // Activity heartbeat — update lastEventAt so ThinkingBlock stays green
+          // Activity heartbeat for all delta types (text, thinking, input_json)
           updateSessionMeta(sessionId, { lastEventAt: Date.now() });
         } else if (streamEvt.type === 'message_delta') {
           // message_delta contains usage for this API call
@@ -85,20 +86,30 @@ export function useSessionEventListener() {
           }
         }
       } else if (event.type === 'assistant') {
-        // Authoritative assistant event — update activity timestamp.
-        // Token usage is already tracked via stream_event message_delta,
-        // so we don't accumulate from assistant events (they contain totals, not deltas).
-        updateSessionMeta(sessionId, { lastEventAt: Date.now() });
-
-        // Track tool results (tool_result blocks indicate a tool finished)
+        // Authoritative assistant event — extract the latest tool activity.
         const content = event.message.content;
-        const toolResult = content.find((b) => b.type === 'tool_result');
-        if (toolResult && toolResult.type === 'tool_result') {
-          const summary = toolResult.content.slice(0, 60);
+
+        // Find the last tool_use block — this is the currently active tool
+        const lastToolUse = [...content].reverse().find((b) => b.type === 'tool_use');
+        // Find the last tool_result — this means a tool just finished
+        const lastToolResult = [...content].reverse().find((b) => b.type === 'tool_result');
+
+        if (lastToolResult && lastToolResult.type === 'tool_result') {
+          // A tool finished — show its output summary, clear tool name
           updateSessionMeta(sessionId, {
             currentToolName: undefined,
-            lastToolOutput: summary,
+            lastToolOutput: lastToolResult.content.slice(0, 60),
+            lastEventAt: Date.now(),
           });
+        } else if (lastToolUse && lastToolUse.type === 'tool_use') {
+          // Tool is in progress (no result yet)
+          updateSessionMeta(sessionId, {
+            currentToolName: lastToolUse.name,
+            lastEventAt: Date.now(),
+          });
+        } else {
+          // Just text/thinking — heartbeat
+          updateSessionMeta(sessionId, { lastEventAt: Date.now() });
         }
       }
     });
